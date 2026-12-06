@@ -20,6 +20,16 @@ from state import State
 HERE = Path(__file__).parent
 
 
+SECRET_NAMES = ("BOT_TOKEN", "CHANNEL_ID", "TG_API_ID", "TG_API_HASH", "TG_SESSION")
+SECRET_FORMATS = {
+    "BOT_TOKEN": (r"\d+:[\w-]{20,}", "chiffres:lettres, ex. 123456789:AAG-…"),
+    "CHANNEL_ID": (r"@\w{4,}|-100\d+", "@nom_du_canal"),
+    "TG_API_ID": (r"\d+", "un nombre"),
+    "TG_API_HASH": (r"[0-9a-f]{32}", "32 lettres et chiffres"),
+    "TG_SESSION": (r"[\w=-]{100,}", "une longue clé donnée par login.py"),
+}
+
+
 def load_env():
     try:
         from dotenv import load_dotenv
@@ -27,6 +37,30 @@ def load_env():
         load_dotenv(HERE / ".env")
     except ImportError:
         pass
+    # Nettoie les erreurs de copier-coller courantes : espaces, guillemets, « NOM= » recopié devant
+    for name in SECRET_NAMES:
+        value = (os.getenv(name) or "").strip().strip("\"'").strip()
+        if value.startswith(name + "="):
+            value = value[len(name) + 1 :].strip()
+        os.environ[name] = value
+
+
+def check_secrets() -> bool:
+    """Dit quel secret est absent ou mal formé, sans jamais afficher sa valeur."""
+    import re
+
+    ok = True
+    for name, (pattern, hint) in SECRET_FORMATS.items():
+        value = os.getenv(name, "")
+        if not value:
+            print(f"  {name} : ABSENT")
+            ok = False
+        elif not re.fullmatch(pattern, value):
+            print(f"  {name} : format inattendu ({len(value)} caractères ; attendu : {hint})")
+            ok = False
+        else:
+            print(f"  {name} : ok")
+    return ok
 
 
 def source_key(src: dict) -> str:
@@ -40,6 +74,8 @@ async def run(args) -> int:
     translate_to = config.get("translate_to") or ""
     state = State(HERE / "state.json")
 
+    print("Vérification des secrets :")
+    secrets_ok = check_secrets()
     token, channel = os.getenv("BOT_TOKEN"), os.getenv("CHANNEL_ID")
     if not args.dry_run and not (token and channel):
         print("BOT_TOKEN et CHANNEL_ID manquent (fichier .env ou secrets GitHub).")
@@ -48,16 +84,20 @@ async def run(args) -> int:
     client = None
     if any(s["type"] == "telegram" for s in config["sources"]):
         if os.getenv("TG_API_ID") and os.getenv("TG_API_HASH") and os.getenv("TG_SESSION"):
-            from telethon import TelegramClient
-            from telethon.sessions import StringSession
+            try:
+                from telethon import TelegramClient
+                from telethon.sessions import StringSession
 
-            client = TelegramClient(
-                StringSession(os.getenv("TG_SESSION")), int(os.getenv("TG_API_ID")), os.getenv("TG_API_HASH")
-            )
-            await client.connect()
-            if not await client.is_user_authorized():
-                print("Session Telegram invalide : relancer login.py.")
-                await client.disconnect()
+                client = TelegramClient(
+                    StringSession(os.getenv("TG_SESSION")), int(os.getenv("TG_API_ID")), os.getenv("TG_API_HASH")
+                )
+                await client.connect()
+                if not await client.is_user_authorized():
+                    print("Session Telegram refusée : relancer login.py et remettre TG_SESSION à jour.")
+                    await client.disconnect()
+                    client = None
+            except Exception as exc:
+                print(f"Connexion Telegram impossible ({exc.__class__.__name__}) : vérifier TG_API_ID, TG_API_HASH, TG_SESSION.")
                 client = None
         else:
             print("TG_API_ID / TG_API_HASH / TG_SESSION absents : sources Telegram ignorées.")
@@ -116,6 +156,9 @@ async def run(args) -> int:
             state.save()
 
     print(f"Terminé : {published} annonce(s) {'affichée(s)' if args.dry_run else 'publiée(s)'}, {errors} erreur(s).")
+    if not secrets_ok:
+        print("Au moins un secret est absent ou mal formé (voir plus haut).")
+        return 1
     return 1 if errors == len(config["sources"]) else 0
 
 
