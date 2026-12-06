@@ -1,0 +1,68 @@
+# Sources surveillées par BotTheater.
+#
+# type:
+#   telegram  -> une chaîne ou un groupe Telegram public (nom après t.me/)
+#   page      -> une page web : chaque nouveau lien qui correspond à "link_pattern" est une annonce
+#   rss       -> un flux RSS (site WordPress, ou page Facebook passée par rss.app / FetchRSS)
+#
+# theatre_only: true  -> la source ne parle que de spectacles : tout passe
+# theatre_only: false -> source générale : il faut un des mots-clés ci-dessous
+# min_length          -> ignore les messages plus courts (bavardage dans les groupes)
+
+# Mots-clés (minuscules, sans souci d'accents). Un mot entier suffit.
+keywords:
+  - ល្ខោន            # théâtre (khmer)
+  - សម្តែង           # spectacle / jouer (khmer)
+  - théâtre
+  - theatre
+  - theater
+  - pièce de théâtre
+  - spectacle
+  - représentation
+  - mise en scène
+  - comédie
+  - play
+  - plays
+  - performance
+  - performances
+  - drama
+  - musical
+  - monologue
+  - improv
+  - stage reading
+  - lecture-performance
+
+# Langue de la traduction automatique (gratuite) des annonces en khmer. Mettre "" pour désactiver.
+translate_to: fr
+
+sources:
+  # Chaîne officielle. (t.me/TheLastStageAAA est leur compte personnel de contact : illisible.)
+  # Pour un groupe privé sans @, mettre son identifiant numérique (ex. -1001234567890) dans handle.
+  - name: The Last Stage
+    type: telegram
+    handle: TheLastStagePP
+    theatre_only: true
+    min_length: 30
+
+  - name: Arts Opportunity (CLA)
+    type: telegram
+    handle: artsopportunity          # chaîne liée à Cambodian Living Arts : appels, événements…
+    theatre_only: false
+
+  - name: Le Petit Journal – Agenda spectacles
+    type: page
+    url: https://lepetitjournal.com/cambodge   # la page /agenda se charge en JavaScript ; l'accueil liste les spectacles
+    link_pattern: ^/cambodge/agenda/spectacles/
+    theatre_only: false   # leur rubrique « spectacles » contient aussi des expositions
+
+  - name: Cambodian Living Arts
+    type: rss
+    url: https://www.cambodianlivingarts.org/en/feed/
+    theatre_only: false
+
+  # --- Pages Facebook sans Telegram : créer un flux gratuit sur rss.app ou fetchrss.com,
+  # --- puis coller l'adresse du flux ici et retirer le # devant les lignes.
+  # - name: Institut français du Cambodge (Facebook)
+  #   type: rss
+  #   url: https://rss.app/feeds/XXXXXXXX.xml
+  #   theatre_only: false
