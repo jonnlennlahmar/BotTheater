@@ -45,6 +45,13 @@ def load_env():
         os.environ[name] = value
 
 
+def problem(msg: str) -> None:
+    """Affiche un problème ; sur GitHub, il apparaît aussi en annotation sur la page du passage."""
+    print("  ERREUR : " + msg)
+    if os.getenv("GITHUB_ACTIONS"):
+        print("::error::" + msg.replace("\n", " "))
+
+
 def check_secrets() -> bool:
     """Dit quel secret est absent ou mal formé, sans jamais afficher sa valeur."""
     import re
@@ -53,10 +60,10 @@ def check_secrets() -> bool:
     for name, (pattern, hint) in SECRET_FORMATS.items():
         value = os.getenv(name, "")
         if not value:
-            print(f"  {name} : ABSENT")
+            problem(f"{name} : ABSENT")
             ok = False
         elif not re.fullmatch(pattern, value):
-            print(f"  {name} : format inattendu ({len(value)} caractères ; attendu : {hint})")
+            problem(f"{name} : format inattendu ({len(value)} caractères ; attendu : {hint})")
             ok = False
         else:
             print(f"  {name} : ok")
@@ -93,11 +100,11 @@ async def run(args) -> int:
                 )
                 await client.connect()
                 if not await client.is_user_authorized():
-                    print("Session Telegram refusée : relancer login.py et remettre TG_SESSION à jour.")
+                    problem("Session Telegram refusée : relancer login.py et remettre TG_SESSION à jour.")
                     await client.disconnect()
                     client = None
             except Exception as exc:
-                print(f"Connexion Telegram impossible ({exc.__class__.__name__}) : vérifier TG_API_ID, TG_API_HASH, TG_SESSION.")
+                problem(f"Connexion Telegram impossible ({exc.__class__.__name__}) : vérifier TG_API_ID, TG_API_HASH, TG_SESSION.")
                 client = None
         else:
             print("TG_API_ID / TG_API_HASH / TG_SESSION absents : sources Telegram ignorées.")
@@ -148,7 +155,7 @@ async def run(args) -> int:
                         state.telegram[key] = max(state.telegram.get(key, 0), item["id"])
             except Exception as exc:  # une source en panne ne bloque pas les autres
                 errors += 1
-                print(f"  ERREUR : {exc.__class__.__name__}: {exc}")
+                problem(f"{src['name']} : {exc.__class__.__name__}: {exc}")
     finally:
         if client:
             await client.disconnect()
@@ -166,7 +173,16 @@ def main():
     parser = argparse.ArgumentParser(description="BotTheater : une passe de surveillance")
     parser.add_argument("--dry-run", action="store_true", help="afficher sans envoyer ni enregistrer")
     parser.add_argument("--backfill", type=int, default=0, help="annonces récentes à publier pour une nouvelle source")
-    sys.exit(asyncio.run(run(parser.parse_args())))
+    try:
+        code = asyncio.run(run(parser.parse_args()))
+    except Exception as exc:  # plantage imprévu : le signaler clairement
+        import traceback
+
+        traceback.print_exc()
+        where = traceback.extract_tb(exc.__traceback__)[-1]
+        problem(f"plantage {exc.__class__.__name__}: {exc} ({Path(where.filename).name}, ligne {where.lineno})")
+        code = 1
+    sys.exit(code)
 
 
 if __name__ == "__main__":
