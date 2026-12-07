@@ -1,7 +1,8 @@
 {
  "fingerprints": {
   "d46e7b7e8dfba9a1fac6967d4cfb2689f9ba794c": "2026-12-06",
-  "df757b5a356de3b502bc77e67a316da88b54185c": "2026-12-06"
+  "df757b5a356de3b502bc77e67a316da88b54185c": "2026-12-06",
+  "f7d1652edfbcf947dbe0390e0fc260387dfa3500": "2026-12-07"
  },
  "seen": {
   "page:https://lepetitjournal.com/cambodge": [
@@ -22,7 +23,7 @@
   ]
  },
  "telegram": {
-  "telegram:TheLastStagePP": 292,
+  "telegram:TheLastStagePP": 294,
   "telegram:artsopportunity": 1236
  }
 }
