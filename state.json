@@ -7,7 +7,8 @@
  "seen": {
   "page:https://lepetitjournal.com/cambodge": [
    "https://lepetitjournal.com/cambodge/agenda/spectacles/-heritages-une-performance-sur-les-mots-et-l-histoire-du-cambodge-a-phnom-penh",
-   "https://lepetitjournal.com/cambodge/agenda/spectacles/A-phnom-penh-sam-tola-racontent-ses-souvenirs-avec-des-fleurs"
+   "https://lepetitjournal.com/cambodge/agenda/spectacles/A-phnom-penh-sam-tola-racontent-ses-souvenirs-avec-des-fleurs",
+   "https://lepetitjournal.com/cambodge/agenda/spectacles/match-d-impro-de-noel-a-phnom-penh-lutins-contre-rennes-par-les-improhoks"
   ],
   "rss:https://www.cambodianlivingarts.org/en/feed/": [
    "https://www.cambodianlivingarts.org/en/?p=5545",
@@ -24,6 +25,6 @@
  },
  "telegram": {
   "telegram:TheLastStagePP": 294,
-  "telegram:artsopportunity": 1239
+  "telegram:artsopportunity": 1243
  }
 }
